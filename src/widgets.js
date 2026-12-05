@@ -58,6 +58,12 @@ export const TEXT = {
   blocked: { en: 'Blocked 24 h', fr: 'Bloquées 24 h', de: 'Blockiert 24 h', es: 'Bloqueadas 24 h' },
   share: { en: 'Share blocked', fr: 'Part bloquée', de: 'Anteil blockiert', es: 'Proporción' },
   devices: { en: 'Devices', fr: 'Appareils', de: 'Geräte', es: 'Dispositivos' },
+  more: {
+    en: 'Other profiles',
+    fr: 'Autres profils',
+    de: 'Weitere Profile',
+    es: 'Otros perfiles',
+  },
   enabled: { en: 'Filtering', fr: 'Filtrage actif', de: 'Filterung aktiv', es: 'Filtrado activo' },
   paused: { en: 'Paused', fr: 'En pause', de: 'Pausiert', es: 'En pausa' },
   unreachable: {
@@ -198,6 +204,14 @@ async function get(hub, { settings = {}, language = 'en' }) {
   const items = records
     .slice(0, MAX_PROFILE_ROWS)
     .map((record) => profileRow(hub, record, language));
+  if (records.length > MAX_PROFILE_ROWS) {
+    items.push({
+      label: t(TEXT.more, language),
+      icon: 'more-horizontal',
+      value: `+${records.length - MAX_PROFILE_ROWS}`,
+      color: WIDGET_COLORS.NEUTRAL,
+    });
+  }
   const devices = records
     .map((record) => record.snapshot.devices)
     .filter((count) => typeof count === 'number');

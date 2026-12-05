@@ -64,8 +64,8 @@ export const HUB_TIMINGS = {
   // An unchanged value is published again this often, so Gladys never shows
   // it as stale ("no recent value" after 48 h).
   heartbeatMs: 6 * 60 * 60_000,
-  // A filtering change seen this long after a Gladys command is Gladys' own.
-  ownChangeMs: 60_000,
+  // Statistics this fresh are reused by the scene action and the test.
+  statsFreshMs: 60_000,
   // Read again this long after a pause ends, to publish the resume promptly.
   pauseEndSlackMs: 5_000,
 };
@@ -182,6 +182,10 @@ export class ControlDHub {
         : null;
       this.account = { error: null, reachable: null, statsBase: null, userAt: 0 };
       this.stats = { at: 0, error: null };
+      // Another account, maybe: its profiles are read afresh.
+      this.records = new Map();
+      this.unknownProfiles = [];
+      this.transports.clear();
     }
     if (previous && previous.statistics !== config.statistics) {
       this.stats = { at: 0, error: null };
@@ -324,6 +328,8 @@ export class ControlDHub {
       if (!err.kind) {
         throw err;
       }
+      // After a token change the list is empty: no stale profile to add.
+      await this.publishDevices();
       await this.applyFailure(err);
       return;
     }
@@ -398,7 +404,6 @@ export class ControlDHub {
       profile,
       snapshot: { filtering: null, pausedUntil: null, devices: null, stats: null },
       pausedAt: null,
-      ownChangeUntil: 0,
       generation: 0,
     };
   }
@@ -472,15 +477,23 @@ export class ControlDHub {
         };
         await this.publishStates(record);
       }
-      this.stats = { at: this.now(), error: null };
+      this.stats = { at: this.now(), okAt: this.now(), error: null };
       this.resolved('stats', 'Control D statistics read again');
     } catch (err) {
       if (!err.kind) {
         throw err;
       }
       // Tried again at the next statistics time, not at every reading.
-      this.stats = { at: this.now(), error: err.kind };
+      const okAt = this.stats.okAt ?? 0;
+      this.stats = { at: this.now(), okAt, error: err.kind };
       this.problem('stats', `Statistics not read: ${err.message}`);
+      if (this.now() - okAt >= 2 * this.timings.statsMs) {
+        // Too old to show: no more heartbeat for them, Gladys then shows
+        // them as stale instead of old figures as current.
+        for (const record of records) {
+          record.snapshot = { ...record.snapshot, stats: null };
+        }
+      }
     }
   }
 
@@ -496,13 +509,14 @@ export class ControlDHub {
     await this.afterChanges();
   }
 
-  async filteringTransition(record, next) {
+  /** Fire the trigger of a change; `gladys` for a command, else read from Control D. */
+  async filteringTransition(record, next, { gladys = false } = {}) {
     const before = record.snapshot.filtering;
     const now = this.now();
     if (!['enabled', 'paused'].includes(before) || before === next.filtering) {
       return;
     }
-    const own = now < record.ownChangeUntil;
+    const own = gladys;
     if (next.filtering === 'paused') {
       record.pausedAt = now;
       await this.fire(TRIGGERS.PAUSED, record, {
@@ -684,36 +698,39 @@ export class ControlDHub {
         }
       }),
     );
-    const failures = results.filter((result) => result instanceof Error);
-    // A refused token or silence says something about the account.
-    const accountError = failures.find((err) =>
-      [ERROR_KINDS.AUTH, ERROR_KINDS.UNREACHABLE].includes(err.kind),
-    );
-    if (accountError) {
-      await this.applyFailure(accountError);
+    const failed = records
+      .map((record, index) => ({ record, err: results[index] }))
+      .filter(({ err }) => err instanceof Error);
+    // Silence says something about the account; a refused write does not
+    // (the next read tells whether the token itself is refused).
+    const silence = failed.find(({ err }) => err.kind === ERROR_KINDS.UNREACHABLE);
+    if (silence) {
+      await this.applyFailure(silence.err);
     }
     await this.afterChanges(true);
     this.schedulePauseEnd();
-    const done = results.filter((result) => !(result instanceof Error));
-    if (done.length === 0) {
-      const [error] = failures;
+    if (failed.length > 0) {
+      // Even when other profiles accepted: Gladys shows it in red, with the
+      // profiles that refused and why.
       throw new ActionFailure(
         inEveryLanguage((language) =>
-          records.length === 1
-            ? labelled('Control D', pick(ERROR_TEXT[error.kind], language), language)
-            : pick(ACTION_TEXT.failed, language),
+          failed
+            .map(({ record, err }) =>
+              labelled(this.profileName(record), pick(ERROR_TEXT[err.kind], language), language),
+            )
+            .join(' · ')
+            .slice(0, 200),
         ),
       );
     }
-    return done;
+    return results;
   }
 
   /** Apply a filtering state answered by a command, without waiting for the next read. */
   async applyFiltering(record, filtering, pausedUntil) {
     record.generation += 1;
-    record.ownChangeUntil = this.now() + this.timings.ownChangeMs;
     const next = { ...record.snapshot, filtering, pausedUntil };
-    await this.filteringTransition(record, next);
+    await this.filteringTransition(record, next, { gladys: true });
     record.snapshot = next;
     await this.publishStates(record);
   }
@@ -779,9 +796,14 @@ export class ControlDHub {
     return Math.max(1, Math.ceil((pausedUntil - this.now()) / 60_000));
   }
 
+  /** Whether the statistics are too old to answer a request (a minute). */
+  statsStale() {
+    return this.now() - this.stats.at >= this.timings.statsFreshMs;
+  }
+
   /** "Test the connection": read the account now, one line per profile. */
   async testConnection() {
-    await this.pollAll({ stats: true });
+    await this.pollAll({ stats: this.statsStale() });
     const status = this.connectionStatus();
     if (!status.connected) {
       throw new ActionFailure(status.message);
@@ -818,7 +840,7 @@ export class ControlDHub {
   /** Sum of the statistics of some profiles, null when none has any. */
   totals(records) {
     const counted = records.filter((record) => record.snapshot.stats);
-    if (!this.config.statistics || counted.length === 0) {
+    if (!this.config.statistics || this.stats.error || counted.length === 0) {
       return null;
     }
     const queries = counted.reduce((sum, r) => sum + r.snapshot.stats.queries, 0);
@@ -832,9 +854,12 @@ export class ControlDHub {
     if (!this.config.statistics) {
       throw new ActionFailure(ACTION_TEXT.noStats);
     }
-    await this.pollAll({ stats: true });
+    await this.pollAll({ stats: this.statsStale() });
+    if (this.account.error) {
+      throw new ActionFailure(this.connectionStatus().message);
+    }
     const sums = this.totals(this.targets(deviceExternalId));
-    if (!sums || this.account.error) {
+    if (!sums) {
       throw new ActionFailure(ACTION_TEXT.noStats);
     }
     const percent = Math.round(sums.percent * 10) / 10;

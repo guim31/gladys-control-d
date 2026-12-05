@@ -124,14 +124,13 @@ otherwise the action fails with a message saying so.
 - **Pauses made outside Gladys**: the API reference does not say whether
   Control D reports a pause when the profiles are read. When it does, the
   switch and the triggers follow pauses made in the Control D app. When it
-  does not, only the pauses asked by Gladys are known (kept across restarts).
+  does not, only the pauses asked by Gladys are known (kept across restarts), and a pause ended early in the Control D app shows as paused in Gladys until its planned end.
 - **Statistics**: they come from the Control D analytics, which the official
   API reference does not describe yet (the integration reads them as the Home
   Assistant community integration does). Without analytics on your devices,
   the counts stay at 0.
 - **Requests**: Control D publishes no quota for its API. With the default
-  settings, the integration makes 2 requests every 5 minutes, plus 4 per
-  profile every 15 minutes for the statistics. A refusal for too many requests
+  settings, the integration makes 2 requests every 5 minutes, plus 4 per profile every 15 minutes for the statistics, and again when Read the Control D statistics or Test the connection asks for figures older than a minute. A refusal for too many requests
   is shown on the Configuration screen: choose a longer interval.
 - **Safety**: the filtering protects the home. Pausing is off until you allow
   it, a pause always ends on its own, and a voice command that turns
@@ -146,8 +145,7 @@ only the end of the pauses it asked for.
 
 ## Help
 
-The **Test the connection** button says what goes wrong: token refused, a
-Read token used to pause, profiles not found, statistics unavailable. For
+The **Test the connection** button says what goes wrong: token refused, profiles not found, statistics unavailable; a refused pause says why in its own message (a Read token, for example). For
 anything else, ask on the [Gladys forum](https://community.gladysassistant.com)
 or open an [issue](https://github.com/guim31/gladys-control-d/issues).
 

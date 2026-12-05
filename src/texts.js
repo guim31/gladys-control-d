@@ -50,6 +50,12 @@ export const ERROR_TEXT = {
     de: 'abgelehnt: Eine Pause braucht ein API-Token vom Typ „Write“',
     es: 'rechazado: la pausa requiere un token de API «Write»',
   },
+  [ERROR_KINDS.NOT_FOUND]: {
+    en: 'profile not found in Control D',
+    fr: 'profil introuvable dans Control D',
+    de: 'Profil in Control D nicht gefunden',
+    es: 'perfil no encontrado en Control D',
+  },
   [ERROR_KINDS.RATE_LIMIT]: {
     en: 'too many requests: choose a longer refresh interval',
     fr: "trop de requêtes : choisissez un intervalle d'actualisation plus long",
@@ -150,12 +156,6 @@ export const ACTION_TEXT = {
     fr: 'La pause depuis Gladys est désactivée : cochez « Autoriser la pause du filtrage » dans la configuration.',
     de: 'Die Pause aus Gladys ist aus: Aktiviere „Pause der Filterung erlauben“ in der Konfiguration.',
     es: 'La pausa desde Gladys está desactivada: marque «Permitir pausar el filtrado» en la configuración.',
-  },
-  failed: {
-    en: 'Control D refused the command on every profile.',
-    fr: 'Control D a refusé la commande sur tous les profils.',
-    de: 'Control D hat den Befehl für alle Profile abgelehnt.',
-    es: 'Control D ha rechazado la orden en todos los perfiles.',
   },
   noStats: {
     en: 'No Control D statistics: turn on "Read the statistics" and the analytics of your devices.',

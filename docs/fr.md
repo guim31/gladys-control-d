@@ -129,15 +129,14 @@ la pause du filtrage** ; sinon l'action échoue avec un message qui le dit.
 - **Pauses faites hors de Gladys** : la référence de l'API ne dit pas si
   Control D indique une pause à la lecture des profils. S'il le fait,
   l'interrupteur et les déclencheurs suivent les pauses faites dans l'appli
-  Control D. Sinon, seules les pauses demandées par Gladys sont connues
-  (conservées après un redémarrage).
+  Control D. Sinon, seules les pauses demandées par Gladys sont connues (conservées après un redémarrage), et une pause terminée plus tôt dans l'appli Control D reste affichée en pause dans Gladys jusqu'à sa fin prévue.
 - **Statistiques** : elles viennent des analyses de Control D, que la
   référence officielle de l'API ne décrit pas encore (l'intégration les lit
   comme l'intégration communautaire de Home Assistant). Sans analyses sur vos
   appareils, les compteurs restent à 0.
 - **Requêtes** : Control D ne publie pas de quota pour son API. Avec les
   réglages par défaut, l'intégration fait 2 requêtes toutes les 5 minutes,
-  plus 4 par profil toutes les 15 minutes pour les statistiques. Un refus pour
+  plus 4 par profil toutes les 15 minutes pour les statistiques, et de nouveau quand Lire les statistiques Control D ou Tester la connexion demande des chiffres de plus d'une minute. Un refus pour
   trop de requêtes s'affiche sur l'écran Configuration : choisissez un
   intervalle plus long.
 - **Sécurité** : le filtrage protège la maison. La pause est désactivée tant
@@ -154,9 +153,7 @@ n'apparaît jamais dans les logs. L'intégration ne stocke dans son volume
 
 ## Aide
 
-Le bouton **Tester la connexion** dit ce qui ne va pas : jeton refusé, jeton
-Read utilisé pour une pause, profils introuvables, statistiques
-indisponibles. Pour le reste, demandez sur le
+Le bouton **Tester la connexion** dit ce qui ne va pas : jeton refusé, profils introuvables, statistiques indisponibles ; une pause refusée dit pourquoi dans son propre message (un jeton Read, par exemple). Pour le reste, demandez sur le
 [forum Gladys](https://community.gladysassistant.com) ou ouvrez une
 [issue](https://github.com/guim31/gladys-control-d/issues).
 

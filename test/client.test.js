@@ -69,8 +69,16 @@ test('error kinds: network, timeout, 5xx, 429, 403, refused write, odd answers',
   assert.equal(await kindOf(clientOf(reply(429, {})).client.getProfiles()), ERROR_KINDS.RATE_LIMIT);
   assert.equal(await kindOf(clientOf(reply(403, {})).client.getProfiles()), ERROR_KINDS.DENIED);
   const refused = reply(400, { body: [], success: false, error: { message: 'no', code: 40002 } });
-  assert.equal(await kindOf(clientOf(refused).client.setDisableUntil('a', 0)), ERROR_KINDS.DENIED);
+  assert.equal(await kindOf(clientOf(refused).client.setDisableUntil('a', 0)), ERROR_KINDS.HTTP);
   assert.equal(await kindOf(clientOf(refused).client.getProfiles()), ERROR_KINDS.HTTP);
+  // A write refused with the session error: the reads worked, a Read token.
+  const session = reply(400, fixture('real/invalid-session'));
+  assert.equal(await kindOf(clientOf(session).client.setDisableUntil('a', 0)), ERROR_KINDS.DENIED);
+  const missing = reply(404, { body: [], success: false, error: { message: 'x', code: 40400 } });
+  assert.equal(
+    await kindOf(clientOf(missing).client.setDisableUntil('a', 0)),
+    ERROR_KINDS.NOT_FOUND,
+  );
   assert.equal(
     await kindOf(clientOf({ status: 200, body: '<html>' }).client.getProfiles()),
     ERROR_KINDS.HTTP,

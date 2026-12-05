@@ -127,15 +127,13 @@ pausar el filtrado**; si no, la acción falla con un mensaje que lo indica.
 - **Pausas hechas fuera de Gladys**: la referencia de la API no dice si
   Control D indica una pausa al leer los perfiles. Si lo hace, el interruptor
   y los disparadores siguen las pausas hechas en la app de Control D. Si no,
-  solo se conocen las pausas pedidas por Gladys (se conservan tras un
-  reinicio).
+  solo se conocen las pausas pedidas por Gladys (se conservan tras un reinicio), y una pausa terminada antes en la app de Control D aparece en pausa en Gladys hasta su fin previsto.
 - **Estadísticas**: vienen de los análisis de Control D, que la referencia
   oficial de la API aún no describe (la integración las lee como la
   integración comunitaria de Home Assistant). Sin análisis en sus
   dispositivos, los contadores se quedan en 0.
 - **Solicitudes**: Control D no publica cuota para su API. Con los ajustes
-  por defecto, la integración hace 2 solicitudes cada 5 minutos, más 4 por
-  perfil cada 15 minutos para las estadísticas. Un rechazo por demasiadas
+  por defecto, la integración hace 2 solicitudes cada 5 minutos, más 4 por perfil cada 15 minutos para las estadísticas, y de nuevo cuando Leer las estadísticas de Control D o Probar la conexión pide cifras de más de un minuto. Un rechazo por demasiadas
   solicitudes aparece en la pantalla de configuración: elija un intervalo
   más largo.
 - **Seguridad**: el filtrado protege el hogar. La pausa está desactivada
@@ -151,9 +149,7 @@ Nunca aparece en los registros. La integración solo guarda en su volumen
 
 ## Ayuda
 
-El botón **Probar la conexión** indica lo que falla: token rechazado, token
-Read usado para pausar, perfiles no encontrados, estadísticas no
-disponibles. Para lo demás, pregunte en el
+El botón **Probar la conexión** indica lo que falla: token rechazado, perfiles no encontrados, estadísticas no disponibles; una pausa rechazada indica el motivo en su propio mensaje (un token Read, por ejemplo). Para lo demás, pregunte en el
 [foro de Gladys](https://community.gladysassistant.com) o abra una
 [issue](https://github.com/guim31/gladys-control-d/issues).
 

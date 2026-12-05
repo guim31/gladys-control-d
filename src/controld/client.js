@@ -25,7 +25,8 @@ export const API_URL = 'https://api.controld.com';
 export const ERROR_KINDS = Object.freeze({
   UNREACHABLE: 'unreachable', // no answer, timeout, or Control D failing (5xx)
   AUTH: 'auth', // token missing, refused or revoked
-  DENIED: 'denied', // the token may not do this (a read-only token pausing)
+  DENIED: 'denied', // a write refused: most likely a read-only token
+  NOT_FOUND: 'not_found', // the profile no longer exists
   RATE_LIMIT: 'rate_limit', // HTTP 429
   HTTP: 'http', // any other error
 });
@@ -141,15 +142,20 @@ export class ControlDClient {
     if (status >= 500) {
       throw new ControlDError(ERROR_KINDS.UNREACHABLE, message, extra);
     }
+    if (status === 403 || (write && (status === 401 || error?.code === AUTH_CODE))) {
+      // The answer of Control D to a Read token writing is not recorded yet:
+      // a 403, or the session error of a refused token. On a write, the
+      // token just worked for the reads: read-only it most likely is.
+      throw new ControlDError(ERROR_KINDS.DENIED, message, extra);
+    }
     if (status === 401 || error?.code === AUTH_CODE) {
       throw new ControlDError(ERROR_KINDS.AUTH, message, extra);
     }
-    if (status === 403) {
-      throw new ControlDError(ERROR_KINDS.DENIED, message, extra);
+    if (status === 404 && write) {
+      throw new ControlDError(ERROR_KINDS.NOT_FOUND, message, extra);
     }
     if (status >= 300 || !json || typeof json !== 'object' || json.success === false) {
-      // A write refused for any other reason: most likely a read-only token.
-      throw new ControlDError(write ? ERROR_KINDS.DENIED : ERROR_KINDS.HTTP, message, extra);
+      throw new ControlDError(ERROR_KINDS.HTTP, message, extra);
     }
     return json;
   }

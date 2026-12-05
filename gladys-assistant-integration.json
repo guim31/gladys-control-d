@@ -331,7 +331,7 @@
         "de": "Liest dein Control-D-Konto jetzt und meldet, was es findet.",
         "es": "Lee ahora su cuenta de Control D e indica lo que encuentra."
       },
-      "timeout_seconds": 30
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
@@ -666,7 +666,7 @@
         "de": "Liest die Anfragen der letzten 24 Stunden in einen Satz, zum Senden oder Vorlesen in den nächsten Aktionen.",
         "es": "Lee las consultas de las últimas 24 horas en una frase, para enviarla o decirla en las acciones siguientes."
       },
-      "timeout_seconds": 30,
+      "timeout_seconds": 60,
       "fields": [
         {
           "key": "device",

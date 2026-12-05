@@ -284,4 +284,10 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   jamais envoyé à un hôte hors `analytics.controld.com` (`analyticsUrl`).
 - Écritures désactivées par défaut (`allow_pause`) : un interrupteur de filtrage que « tout
   éteindre » couperait. Une commande refusée republie l'état réel de l'interrupteur.
+- **La réponse de Control D à un jeton Read qui écrit n'est pas enregistrée.** Le client classe
+  en `denied` (« il faut un jeton Write ») un 403, ou un 401 / code 40001 **sur une écriture**
+  (les lectures venaient de passer), sans marquer le compte en erreur ; un 404 sur le `PUT` est
+  « profil introuvable ». À confirmer avec un vrai jeton Read.
+- Une commande refusée sur un profil parmi plusieurs lève une `ActionFailure` (rouge) qui nomme
+  les profils refusés, les autres restant appliqués.
 - Développée sans compte Control D : rien n'a été lu sur un vrai compte.

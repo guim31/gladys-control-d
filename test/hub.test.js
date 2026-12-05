@@ -329,3 +329,96 @@ test('the statistics features follow the option (Gladys offers to update)', asyn
   await w.fake.configUpdated({ api_token: TOKEN, statistics: false });
   assert.deepEqual(keys(), ['filtering', 'devices']);
 });
+
+test('a command refused on one profile of two is shown in red, the other one applied', async (t) => {
+  const w = await world(t);
+  // Kids deleted in Control D since the last read.
+  w.api.profiles = w.api.profiles.filter((profile) => profile.PK !== KIDS);
+  const ack = await w.fake.sceneAction('pause_filtering', { minutes: 10 });
+  assert.equal(ack.success, false);
+  assert.equal(ack.error.en, 'Control D: Kids: profile not found in Control D');
+  assert.equal(filtering(w), 0, 'Home is paused');
+  assert.equal(w.fake.connectionStatus.connected, true);
+});
+
+test('a write refused with the session error: a Read token, not an account failure', async (t) => {
+  const w = await world(t);
+  const original = w.api.handle.bind(w.api);
+  w.api.handle = (url, options) =>
+    options?.method === 'PUT'
+      ? { status: 400, body: JSON.stringify({ body: [], success: false, error: { code: 40001 } }) }
+      : original(url, options);
+  const ack = await w.fake.sceneAction('resume_filtering', { device: deviceId(w.gladys) });
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /Write/);
+  assert.equal(w.fake.connectionStatus.connected, true);
+  assert.equal(w.fake.transports.at(-1).transport, 'cloud');
+});
+
+test('statistics that fail after a good read: not answered as current', async (t) => {
+  const w = await world(t);
+  w.api.analytics = false;
+  w.clock.advance(15 * 60_000);
+  await w.hub.pollAll();
+  const ack = await w.fake.sceneAction('read_statistics', {});
+  assert.equal(ack.success, false);
+  const widget = await w.fake.widgetGet('controld', { settings: {} });
+  assert.equal(widget.data.content.components[0].type, 'status', 'no stale tiles');
+  // Still failing 30 minutes later: the figures are dropped.
+  w.clock.advance(30 * 60_000);
+  await w.hub.pollAll();
+  assert.equal(w.hub.records.get(HOME).snapshot.stats, null);
+  // And back.
+  w.api.analytics = true;
+  w.clock.advance(15 * 60_000);
+  await w.hub.pollAll();
+  const back = await w.fake.sceneAction('read_statistics', {});
+  assert.equal(back.success, true);
+});
+
+test('read_statistics reuses figures read less than a minute ago', async (t) => {
+  const w = await world(t);
+  const counts = () => w.api.requests.filter((r) => r.path === '/v2/statistic/count').length;
+  const before = counts();
+  await w.fake.sceneAction('read_statistics', {});
+  assert.equal(counts(), before);
+  w.clock.advance(61_000);
+  await w.fake.sceneAction('read_statistics', {});
+  assert.equal(counts(), before + 8);
+});
+
+test('a read started before a pause does not undo it', async (t) => {
+  const w = await world(t, { api: { reportPause: false } });
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const original = w.api.handle.bind(w.api);
+  let hold = true;
+  w.api.handle = async (url, options) => {
+    const answer = original(url, options);
+    if (hold && new URL(url).pathname === '/profiles' && (options?.method ?? 'GET') === 'GET') {
+      hold = false;
+      await gate;
+    }
+    return answer;
+  };
+  const reading = w.hub.pollAll();
+  await new Promise((resolve) => setImmediate(resolve));
+  await w.fake.sceneAction('pause_filtering', { device: deviceId(w.gladys), minutes: 10 });
+  release();
+  await reading;
+  assert.equal(filtering(w), 0);
+  assert.equal(events(w, 'filtering_paused').length, 1);
+  assert.equal(events(w, 'filtering_resumed').length, 0);
+});
+
+test('a new token starts over: the old account is forgotten', async (t) => {
+  const w = await world(t);
+  await w.fake.configUpdated({ api_token: 'api.other' });
+  assert.equal(w.fake.connectionStatus.connected, false);
+  assert.deepEqual(w.fake.discoveredDevices, []);
+  await w.fake.configUpdated({ api_token: TOKEN });
+  assert.equal(w.fake.connectionStatus.connected, true);
+  assert.equal(w.fake.discoveredDevices.length, 2);
+});

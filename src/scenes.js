@@ -5,7 +5,7 @@
 // but it cannot say for how long, nor reach every profile at once. These can:
 // pause one profile or all of them for a number of minutes, resume, and read
 // the statistics into a sentence a following action can send or speak.
-// Gladys applies the field defaults to scene actions.
+// An empty duration falls back on the default of the manifest.
 // -----------------------------------------------------------------------------
 
 import { DEFAULT_PAUSE_MINUTES, parseMinutes } from './hub.js';
