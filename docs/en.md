@@ -1,61 +1,155 @@
-# Demo Devices Template
+# Control D
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Follow your [Control D](https://controld.com) DNS filtering from Gladys: see
+whether each profile filters, how many devices use it, its queries and
+blocked queries of the last 24 hours, and pause the filtering for a quarter of
+an hour from the dashboard when a website breaks.
 
-## What you get
+> **Developed without a Control D account: feedback welcome.** The
+> integration follows the official API reference and was tested against a
+> faithful simulation of the API and against the real API with a wrong token.
+> If something does not work as described, please say so on the
+> [Gladys forum](https://community.gladysassistant.com) or in the
+> [issues](https://github.com/guim31/gladys-control-d/issues).
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## What you need
 
-## Configuration
+- Gladys Assistant 5.1.0 or later, with internet access (Control D is a
+  cloud service).
+- A Control D account.
+- An **API token**: in the Control D dashboard, **Preferences** → **API** →
+  create a token. A **Read** token is enough to follow your profiles. To pause
+  them from Gladys, create a **Write** token.
+- For the statistics: the analytics turned on for your Control D devices
+  (**Devices** → a device → **Analytics**, _Some_ or _Full_).
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+## Set up
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+1. Install the integration from the Gladys catalog.
+2. In **Configuration**, paste your **API token**.
+3. **Profiles to follow**: leave it empty to follow every profile of the
+   account, or type their names or ids separated by commas (for example
+   `Home, Kids`).
+4. Save, then click **Test the connection**: the message lists each profile,
+   whether it filters, its devices and its queries.
+5. Open the **Discover** tab: one device per profile. Click **Add**, pick a
+   room, save.
 
-## Actions
+Options:
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+- **Allow pausing the filtering**: off by default, Gladys then only reads. On
+  (with a Write token), the switch, the widget and the scenes can pause a
+  profile.
+- **Read the statistics**: queries and blocked queries of the last 24 hours,
+  read every 15 minutes at most. Off, the devices have no statistics features.
+- **Refresh interval**: how often the profiles are read, from 1 to 10 minutes
+  (5 minutes by default).
+- **Turning the filtering switch off**: the length of the pause the switch
+  starts, from 5 minutes to one day (15 minutes by default). Control D always
+  ends a pause by itself; turning the switch back on ends it sooner.
+- **Language of the feature names**: English, French, German or Spanish. The
+  names are given when a device is added (French by default).
 
-## Scenes
+## The device of each profile
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+| Feature                | What it is                                                    |
+| ---------------------- | ------------------------------------------------------------- |
+| Filtering              | Switch: on, the profile filters; off, it is paused            |
+| Devices                | Active Control D devices using this profile (first or second) |
+| Queries (24 h)         | Queries of the profile over the last 24 hours                 |
+| Blocked queries (24 h) | Queries blocked over the last 24 hours                        |
+| Blocked queries (%)    | Share of the queries blocked, in %, rounded                   |
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+The three statistics only exist when **Read the statistics** is on: turning
+the option on or off makes Gladys offer to **Update** the device in the
+Discover tab. The badge of the device shows **Cloud** when Control D answers
+and **Unreachable** when it does not.
 
 ## Dashboard
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+Add the **Control D** widget to a dashboard. By default it shows every
+followed profile; choose one in its settings to show only that one. It shows
+the queries, the blocked queries and the share blocked over the last 24 hours,
+the state of each profile (filtering, paused with the minutes left,
+unreachable) and the number of devices. Its buttons, shown when pausing is
+allowed:
 
-## Troubleshooting
+- **Pause 15 min** and **Pause 1 h**: pause the filtering right away;
+- **Resume**: ends the pause. It shows a check mark while every profile
+  filters.
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+Two settings hide the statistics and the buttons.
+
+## Scenes
+
+### Triggers
+
+- **Control D filtering paused**: a profile was paused, from Gladys or from
+  elsewhere (the Control D app or dashboard). Filter by profile and by origin
+  (_From Gladys_ or _Outside Gladys_). The actions can read the name of the
+  profile and the length of the pause (`duration_minutes`).
+- **Control D filtering resumed**: a profile filters again. The origin tells
+  whether the pause ended on its own (_End of the pause_), from Gladys or from
+  elsewhere; `paused_minutes` says how long it lasted.
+
+### Actions
+
+- **Pause Control D filtering**: pauses one profile, or all of them when the
+  field is left empty, for a number of minutes (15 by default, one day at
+  most). The following actions can read how many profiles were paused.
+- **Resume Control D filtering**: ends the pause of one profile, or of all of
+  them.
+- **Read the Control D statistics**: reads the queries of the last 24 hours
+  into a sentence, such as "In the last 24 hours, Control D answered 105,785
+  DNS queries and blocked 13,050 (12.3 %).", in the language of the
+  configuration. The following actions can send it (`sentence`) or use the
+  figures (`queries_last_day`, `blocked_last_day`, `blocked_percent`).
+
+The _Filtering_ switch can also be used with the standard Gladys action that
+controls a device. Pausing and resuming need **Allow pausing the filtering**;
+otherwise the action fails with a message saying so.
+
+### Scene ideas
+
+- **Homework time**: on school days at 17:00, _Resume Control D filtering_ on
+  the Kids profile, in case it was paused.
+- **Evening report**: every day at 21:00, _Read the Control D statistics_, then
+  send the `sentence` output in a message.
+- **Who paused?**: _Control D filtering paused_ with origin _Outside Gladys_ →
+  send a message "{{triggerEvent.data.profile}} paused for
+  {{triggerEvent.data.duration_minutes}} min".
+
+## Limits
+
+- **Pauses made outside Gladys**: the API reference does not say whether
+  Control D reports a pause when the profiles are read. When it does, the
+  switch and the triggers follow pauses made in the Control D app. When it
+  does not, only the pauses asked by Gladys are known (kept across restarts).
+- **Statistics**: they come from the Control D analytics, which the official
+  API reference does not describe yet (the integration reads them as the Home
+  Assistant community integration does). Without analytics on your devices,
+  the counts stay at 0.
+- **Requests**: Control D publishes no quota for its API. With the default
+  settings, the integration makes 2 requests every 5 minutes, plus 4 per
+  profile every 15 minutes for the statistics. A refusal for too many requests
+  is shown on the Configuration screen: choose a longer interval.
+- **Safety**: the filtering protects the home. Pausing is off until you allow
+  it, a pause always ends on its own, and a voice command that turns
+  everything off pauses for the configured length only.
+
+## Privacy
+
+The API token is kept by Gladys and only sent to Control D
+(`api.controld.com` and its analytics host under `analytics.controld.com`). It
+never appears in the logs. The integration stores under its `/data` volume
+only the end of the pauses it asked for.
+
+## Help
+
+The **Test the connection** button says what goes wrong: token refused, a
+Read token used to pause, profiles not found, statistics unavailable. For
+anything else, ask on the [Gladys forum](https://community.gladysassistant.com)
+or open an [issue](https://github.com/guim31/gladys-control-d/issues).
+
+Control D is a trademark of Control D Inc. This integration is not affiliated
+with Control D.

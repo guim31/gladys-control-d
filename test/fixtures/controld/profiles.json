@@ -1,0 +1,45 @@
+{
+  "body": {
+    "profiles": [
+      {
+        "PK": "52wtfl4k",
+        "updated": 1764316800,
+        "name": "Home",
+        "stats": 2,
+        "profile": {
+          "flt": { "count": 6 },
+          "cflt": { "count": 0 },
+          "ipflt": { "count": 1 },
+          "rule": { "count": 5 },
+          "svc": { "count": 5 },
+          "grp": { "count": 0 },
+          "opt": {
+            "count": 2,
+            "data": [
+              { "PK": "block_rfc1918", "value": 1 },
+              { "PK": "ttl_blck", "value": 30 }
+            ]
+          },
+          "da": { "do": 1, "status": 1 }
+        }
+      },
+      {
+        "PK": "44wtfuyd",
+        "updated": 1764316900,
+        "name": "Kids",
+        "stats": 1,
+        "profile": {
+          "flt": { "count": 12 },
+          "cflt": { "count": 2 },
+          "ipflt": { "count": 0 },
+          "rule": { "count": 0 },
+          "svc": { "count": 9 },
+          "grp": { "count": 0 },
+          "opt": { "count": 0, "data": [] },
+          "da": []
+        }
+      }
+    ]
+  },
+  "success": true
+}

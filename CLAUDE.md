@@ -32,15 +32,20 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/app.js                        registers every SDK handler on the hub (also used by the tests)
+src/hub.js                        the account and its followed profiles: timer, states, triggers, pauses
+src/devices.js                    one device per profile: features, names in 4 languages, external ids
+src/controld/client.js            Control D API client (api.controld.com + analytics host), error kinds
+src/controld/model.js             pure readers: profiles (pause), devices per profile, profile choice
+src/controld/http.js              the only network call (fetch, timeout, size cap)
+src/widgets.js                    `controld` widget
+src/scenes.js                     scene actions (pause_filtering, resume_filtering, read_statistics)
+src/texts.js                      texts sent to Gladys, ActionFailure (red messages)
+src/store.js                      /data/controld-state.json: end of the pauses Gladys asked for
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (mandatory)
+test/                             node --test, SDK fake Gladys + in-memory Control D (test/helpers)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +264,24 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Control D (propre à cette intégration)
+
+- API : `https://api.controld.com`, jeton `Authorization: Bearer`, réponses
+  `{ body, success }`. **Un jeton absent ou refusé répond HTTP 400 avec `error.code` 40001**,
+  pas 401 (vérifié sur la vraie API le 05/12/2026, `test/fixtures/controld/real/`). L'hôte
+  d'analyses répond lui 401.
+- Pause : `PUT /profiles/{id}` en `application/x-www-form-urlencoded`, `disable_ttl` = fin en
+  secondes Unix, `0` pour reprendre. Une pause a toujours une fin (pas de « jusqu'à réactivation »).
+- **La référence ne dit pas si `GET /profiles` rend la pause** ; d'autres clients rapportent que
+  certaines lectures l'omettent (dms-controld). Lue si présente (`disable_ttl`, ou `disable`),
+  sinon le hub garde la fin des pauses demandées par Gladys dans `/data`. À confirmer avec un
+  vrai compte.
+- Statistiques : hôte `https://<stats_endpoint>.analytics.controld.com` (`stats_endpoint` de
+  `GET /users`), `GET /v2/statistic/count?startTime&endTime&action[]&profileId`, réponse
+  `body.count`. Hors référence officielle (forme reprise de ccpk1/controld-manager-ha). Total =
+  somme des actions 0 à 3, bloquées = action 0. Lues toutes les 15 min au plus. Le jeton n'est
+  jamais envoyé à un hôte hors `analytics.controld.com` (`analyticsUrl`).
+- Écritures désactivées par défaut (`allow_pause`) : un interrupteur de filtrage que « tout
+  éteindre » couperait. Une commande refusée republie l'état réel de l'interrupteur.
+- Développée sans compte Control D : rien n'a été lu sur un vrai compte.

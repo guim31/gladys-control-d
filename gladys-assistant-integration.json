@@ -1,177 +1,782 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Control D",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Control D DNS filtering: pause a profile, its devices, queries and blocked queries.",
+    "fr": "Filtrage DNS Control D : pause d'un profil, ses appareils, requêtes et requêtes bloquées.",
+    "de": "DNS-Filterung Control D: Profil pausieren, seine Geräte, Anfragen und blockierte Anfragen.",
+    "es": "Filtrado DNS Control D: pausar un perfil, sus dispositivos, consultas y consultas bloqueadas."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-control-d:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-control-d/main/cover.png",
+  "categories": ["network", "security"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your Control D account",
+        "fr": "Votre compte Control D",
+        "de": "Dein Control-D-Konto",
+        "es": "Su cuenta de Control D"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Create an API token in the Control D dashboard: Preferences, API. A Read token is enough to follow your profiles; pausing them needs a Write token.",
+        "fr": "Créez un jeton d'API dans le tableau de bord Control D : Preferences, API. Un jeton Read suffit pour suivre vos profils ; les mettre en pause demande un jeton Write.",
+        "de": "Erstelle ein API-Token im Control-D-Dashboard: Preferences, API. Ein Read-Token reicht, um deine Profile zu verfolgen; für eine Pause braucht es ein Write-Token.",
+        "es": "Cree un token de API en el panel de Control D: Preferences, API. Un token Read basta para seguir sus perfiles; pausarlos requiere un token Write."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://docs.controld.com/reference/get-started",
+          "label": {
+            "en": "Control D API",
+            "fr": "API Control D",
+            "de": "Control-D-API",
+            "es": "API de Control D"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "api_token",
+      "type": "secret",
+      "label": {
+        "en": "API token",
+        "fr": "Jeton d'API",
+        "de": "API-Token",
+        "es": "Token de API"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Starts with api. Kept by Gladys, never shown again.",
+        "fr": "Commence par api. Conservé par Gladys, jamais réaffiché.",
+        "de": "Beginnt mit api. Von Gladys gespeichert, nie wieder angezeigt.",
+        "es": "Empieza por api. Gladys lo guarda y no lo vuelve a mostrar."
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "profiles",
+      "type": "string",
+      "label": {
+        "en": "Profiles to follow",
+        "fr": "Profils à suivre",
+        "de": "Zu verfolgende Profile",
+        "es": "Perfiles a seguir"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "description": {
+        "en": "Names or ids of the profiles, separated by commas. Empty: every profile of the account.",
+        "fr": "Noms ou identifiants des profils, séparés par des virgules. Vide : tous les profils du compte.",
+        "de": "Namen oder IDs der Profile, durch Kommas getrennt. Leer: alle Profile des Kontos.",
+        "es": "Nombres o identificadores de los perfiles, separados por comas. Vacío: todos los perfiles de la cuenta."
+      },
+      "placeholder": {
+        "en": "e.g. Home, Kids",
+        "fr": "ex. Maison, Enfants",
+        "de": "z. B. Zuhause, Kinder",
+        "es": "p. ej. Casa, Niños"
+      },
       "required": false,
-      "default": "celsius",
+      "default": ""
+    },
+    {
+      "key": "options",
+      "type": "section",
+      "label": {
+        "en": "Options",
+        "fr": "Options",
+        "de": "Optionen",
+        "es": "Opciones"
+      }
+    },
+    {
+      "key": "allow_pause",
+      "type": "boolean",
+      "label": {
+        "en": "Allow pausing the filtering",
+        "fr": "Autoriser la pause du filtrage",
+        "de": "Pause der Filterung erlauben",
+        "es": "Permitir pausar el filtrado"
+      },
+      "description": {
+        "en": "Lets the switch, the widget and the scenes pause a profile. Needs a Write token. Off: Gladys only reads.",
+        "fr": "Permet à l'interrupteur, au widget et aux scènes de mettre un profil en pause. Demande un jeton Write. Décoché : Gladys ne fait que lire.",
+        "de": "Erlaubt dem Schalter, dem Widget und den Szenen, ein Profil zu pausieren. Braucht ein Write-Token. Aus: Gladys liest nur.",
+        "es": "Permite que el interruptor, el widget y las escenas pausen un perfil. Requiere un token Write. Desactivado: Gladys solo lee."
+      },
+      "required": false,
+      "default": false
+    },
+    {
+      "key": "statistics",
+      "type": "boolean",
+      "label": {
+        "en": "Read the statistics",
+        "fr": "Lire les statistiques",
+        "de": "Statistiken lesen",
+        "es": "Leer las estadísticas"
+      },
+      "description": {
+        "en": "Queries and blocked queries of the last 24 hours, from Control D analytics (turned on for your devices). Read every 15 minutes at most.",
+        "fr": "Requêtes et requêtes bloquées des dernières 24 heures, depuis les analyses de Control D (activées sur vos appareils). Lues toutes les 15 minutes au plus.",
+        "de": "Anfragen und blockierte Anfragen der letzten 24 Stunden, aus den Analysen von Control D (für deine Geräte aktiviert). Höchstens alle 15 Minuten gelesen.",
+        "es": "Consultas y consultas bloqueadas de las últimas 24 horas, de los análisis de Control D (activados en sus dispositivos). Leídas cada 15 minutos como máximo."
+      },
+      "required": false,
+      "default": true
+    },
+    {
+      "key": "poll_interval",
+      "type": "select",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Intervalle d'actualisation",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "description": {
+        "en": "How often the profiles are read.",
+        "fr": "Fréquence de lecture des profils.",
+        "de": "Wie oft die Profile gelesen werden.",
+        "es": "Con qué frecuencia se leen los perfiles."
+      },
+      "required": false,
+      "default": "300",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        },
+        {
+          "value": "120",
+          "label": {
+            "en": "2 minutes",
+            "fr": "2 minutes",
+            "de": "2 Minuten",
+            "es": "2 minutos"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        },
+        {
+          "value": "600",
+          "label": {
+            "en": "10 minutes",
+            "fr": "10 minutes",
+            "de": "10 Minuten",
+            "es": "10 minutos"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "switch_off_minutes",
+      "type": "select",
+      "label": {
+        "en": "Turning the filtering switch off",
+        "fr": "Extinction de l'interrupteur de filtrage",
+        "de": "Ausschalten des Filterschalters",
+        "es": "Apagar el interruptor de filtrado"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Pauses the profile for this long, or until the switch is turned back on.",
+        "fr": "Met le profil en pause pour cette durée, ou jusqu'à ce que l'interrupteur soit rallumé.",
+        "de": "Pausiert das Profil so lange oder bis der Schalter wieder eingeschaltet wird.",
+        "es": "Pausa el perfil durante este tiempo, o hasta que se vuelva a encender el interruptor."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "15",
+      "options": [
+        {
+          "value": "5",
+          "label": {
+            "en": "Pause 5 minutes",
+            "fr": "Pause 5 minutes",
+            "de": "Pause 5 Minuten",
+            "es": "Pausa 5 minutos"
+          }
+        },
+        {
+          "value": "15",
+          "label": {
+            "en": "Pause 15 minutes",
+            "fr": "Pause 15 minutes",
+            "de": "Pause 15 Minuten",
+            "es": "Pausa 15 minutos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "Pause 30 minutes",
+            "fr": "Pause 30 minutes",
+            "de": "Pause 30 Minuten",
+            "es": "Pausa 30 minutos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "Pause 1 hour",
+            "fr": "Pause 1 heure",
+            "de": "Pause 1 Stunde",
+            "es": "Pausa 1 hora"
+          }
+        },
+        {
+          "value": "240",
+          "label": {
+            "en": "Pause 4 hours",
+            "fr": "Pause 4 heures",
+            "de": "Pause 4 Stunden",
+            "es": "Pausa 4 horas"
+          }
+        },
+        {
+          "value": "1440",
+          "label": {
+            "en": "Pause 1 day",
+            "fr": "Pause 1 jour",
+            "de": "Pause 1 Tag",
+            "es": "Pausa 1 día"
+          }
+        }
+      ]
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the feature names",
+        "fr": "Langue des noms de fonctionnalités",
+        "de": "Sprache der Funktionsnamen",
+        "es": "Idioma de los nombres de funciones"
+      },
+      "description": {
+        "en": "Names given to the features when a device is added, and texts of the scene actions.",
+        "fr": "Noms donnés aux fonctionnalités à l'ajout d'un appareil, et textes des actions de scène.",
+        "de": "Namen der Funktionen beim Hinzufügen eines Geräts und Texte der Szenenaktionen.",
+        "es": "Nombres de las funciones al añadir un dispositivo y textos de las acciones de escena."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "description": {
+        "en": "Reads your Control D account now and reports what it finds.",
+        "fr": "Lit votre compte Control D maintenant et indique ce qu'il trouve.",
+        "de": "Liest dein Control-D-Konto jetzt und meldet, was es findet.",
+        "es": "Lee ahora su cuenta de Control D e indica lo que encuentra."
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "filtering_paused",
+      "label": {
+        "en": "Control D filtering paused",
+        "fr": "Filtrage Control D en pause",
+        "de": "Control-D-Filterung pausiert",
+        "es": "Filtrado Control D en pausa"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A profile was paused, from Gladys or elsewhere, with the length of the pause.",
+        "fr": "Un profil a été mis en pause, depuis Gladys ou ailleurs, avec la durée de la pause.",
+        "de": "Ein Profil wurde pausiert, aus Gladys oder anderswo, mit der Dauer der Pause.",
+        "es": "Un perfil se ha pausado, desde Gladys u otro lugar, con la duración de la pausa."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Profile (empty: any)",
+            "fr": "Profil (vide : tous)",
+            "de": "Profil (leer: alle)",
+            "es": "Perfil (vacío: todos)"
+          }
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "origin",
+          "type": "select",
+          "label": {
+            "en": "Origin (empty: any)",
+            "fr": "Origine (vide : toutes)",
+            "de": "Ursprung (leer: alle)",
+            "es": "Origen (vacío: todos)"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "gladys",
+              "label": {
+                "en": "From Gladys",
+                "fr": "Depuis Gladys",
+                "de": "Aus Gladys",
+                "es": "Desde Gladys"
+              }
+            },
+            {
+              "value": "controld",
+              "label": {
+                "en": "Outside Gladys (Control D app…)",
+                "fr": "Hors de Gladys (appli Control D…)",
+                "de": "Außerhalb von Gladys (Control-D-App…)",
+                "es": "Fuera de Gladys (app Control D…)"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "profile",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Profile name",
+            "fr": "Nom du profil",
+            "de": "Profilname",
+            "es": "Nombre del perfil"
+          }
+        },
+        {
+          "key": "device",
+          "type": "string",
+          "label": {
+            "en": "Control D device",
+            "fr": "Appareil Control D",
+            "de": "Control-D-Gerät",
+            "es": "Dispositivo Control D"
+          }
+        },
+        {
+          "key": "origin",
+          "type": "string",
+          "label": {
+            "en": "Origin (gladys, controld, timer)",
+            "fr": "Origine (gladys, controld, timer)",
+            "de": "Ursprung (gladys, controld, timer)",
+            "es": "Origen (gladys, controld, timer)"
+          }
+        },
+        {
+          "key": "duration_minutes",
+          "type": "number",
+          "label": {
+            "en": "Pause length in minutes",
+            "fr": "Durée de la pause en minutes",
+            "de": "Pausendauer in Minuten",
+            "es": "Duración de la pausa en minutos"
+          }
+        }
+      ]
+    },
+    {
+      "key": "filtering_resumed",
+      "label": {
+        "en": "Control D filtering resumed",
+        "fr": "Filtrage Control D repris",
+        "de": "Control-D-Filterung fortgesetzt",
+        "es": "Filtrado Control D reanudado"
+      },
+      "description": {
+        "en": "A profile filters again: at the end of the pause, from Gladys or elsewhere.",
+        "fr": "Un profil filtre de nouveau : à la fin de la pause, depuis Gladys ou ailleurs.",
+        "de": "Ein Profil filtert wieder: am Ende der Pause, aus Gladys oder anderswo.",
+        "es": "Un perfil vuelve a filtrar: al final de la pausa, desde Gladys u otro lugar."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Profile (empty: any)",
+            "fr": "Profil (vide : tous)",
+            "de": "Profil (leer: alle)",
+            "es": "Perfil (vacío: todos)"
+          }
+        },
+        {
+          "key": "origin",
+          "type": "select",
+          "label": {
+            "en": "Origin (empty: any)",
+            "fr": "Origine (vide : toutes)",
+            "de": "Ursprung (leer: alle)",
+            "es": "Origen (vacío: todos)"
+          },
+          "options": [
+            {
+              "value": "timer",
+              "label": {
+                "en": "End of the pause",
+                "fr": "Fin de la pause",
+                "de": "Ende der Pause",
+                "es": "Fin de la pausa"
+              }
+            },
+            {
+              "value": "gladys",
+              "label": {
+                "en": "From Gladys",
+                "fr": "Depuis Gladys",
+                "de": "Aus Gladys",
+                "es": "Desde Gladys"
+              }
+            },
+            {
+              "value": "controld",
+              "label": {
+                "en": "Outside Gladys (Control D app…)",
+                "fr": "Hors de Gladys (appli Control D…)",
+                "de": "Außerhalb von Gladys (Control-D-App…)",
+                "es": "Fuera de Gladys (app Control D…)"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "profile",
+          "type": "string",
+          "label": {
+            "en": "Profile name",
+            "fr": "Nom du profil",
+            "de": "Profilname",
+            "es": "Nombre del perfil"
+          }
+        },
+        {
+          "key": "device",
+          "type": "string",
+          "label": {
+            "en": "Control D device",
+            "fr": "Appareil Control D",
+            "de": "Control-D-Gerät",
+            "es": "Dispositivo Control D"
+          }
+        },
+        {
+          "key": "origin",
+          "type": "string",
+          "label": {
+            "en": "Origin (gladys, controld, timer)",
+            "fr": "Origine (gladys, controld, timer)",
+            "de": "Ursprung (gladys, controld, timer)",
+            "es": "Origen (gladys, controld, timer)"
+          }
+        },
+        {
+          "key": "paused_minutes",
+          "type": "number",
+          "label": {
+            "en": "Minutes without filtering",
+            "fr": "Minutes sans filtrage",
+            "de": "Minuten ohne Filterung",
+            "es": "Minutos sin filtrado"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "pause_filtering",
+      "label": {
+        "en": "Pause Control D filtering",
+        "fr": "Mettre en pause le filtrage Control D",
+        "de": "Control-D-Filterung pausieren",
+        "es": "Pausar el filtrado Control D"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Pause one profile, or all of them, for a number of minutes.",
+        "fr": "Met en pause un profil, ou tous, pour un nombre de minutes.",
+        "de": "Pausiert ein Profil oder alle für eine Anzahl von Minuten.",
+        "es": "Pausa un perfil, o todos, durante un número de minutos."
+      },
+      "timeout_seconds": 20,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "Profile (empty: all)",
+            "fr": "Profil (vide : tous)",
+            "de": "Profil (leer: alle)",
+            "es": "Perfil (vacío: todos)"
+          }
+        },
+        {
+          "key": "minutes",
+          "type": "number",
+          "label": {
+            "en": "Duration in minutes",
+            "fr": "Durée en minutes",
+            "de": "Dauer in Minuten",
+            "es": "Duración en minutos"
+          },
+          "required": false,
+          "default": 15,
+          "min": 1,
+          "max": 1440
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "profiles",
+          "type": "number",
+          "label": {
+            "en": "Profiles paused",
+            "fr": "Profils mis en pause",
+            "de": "Pausierte Profile",
+            "es": "Perfiles pausados"
+          }
+        },
+        {
+          "key": "minutes",
+          "type": "number",
+          "label": {
+            "en": "Duration in minutes",
+            "fr": "Durée en minutes",
+            "de": "Dauer in Minuten",
+            "es": "Duración en minutos"
+          }
+        }
+      ]
+    },
+    {
+      "key": "resume_filtering",
+      "label": {
+        "en": "Resume Control D filtering",
+        "fr": "Reprendre le filtrage Control D",
+        "de": "Control-D-Filterung fortsetzen",
+        "es": "Reanudar el filtrado Control D"
+      },
+      "description": {
+        "en": "End the pause of one profile, or of all of them.",
+        "fr": "Termine la pause d'un profil, ou de tous.",
+        "de": "Beendet die Pause eines Profils oder aller.",
+        "es": "Termina la pausa de un perfil, o de todos."
+      },
+      "timeout_seconds": 20,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Profile (empty: all)",
+            "fr": "Profil (vide : tous)",
+            "de": "Profil (leer: alle)",
+            "es": "Perfil (vacío: todos)"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "profiles",
+          "type": "number",
+          "label": {
+            "en": "Profiles resumed",
+            "fr": "Profils repris",
+            "de": "Fortgesetzte Profile",
+            "es": "Perfiles reanudados"
+          }
+        }
+      ]
+    },
+    {
+      "key": "read_statistics",
+      "label": {
+        "en": "Read the Control D statistics",
+        "fr": "Lire les statistiques Control D",
+        "de": "Control-D-Statistiken lesen",
+        "es": "Leer las estadísticas de Control D"
+      },
+      "description": {
+        "en": "Reads the queries of the last 24 hours into a sentence, to send or speak in the next actions.",
+        "fr": "Lit les requêtes des dernières 24 heures dans une phrase, à envoyer ou à dire dans les actions suivantes.",
+        "de": "Liest die Anfragen der letzten 24 Stunden in einen Satz, zum Senden oder Vorlesen in den nächsten Aktionen.",
+        "es": "Lee las consultas de las últimas 24 horas en una frase, para enviarla o decirla en las acciones siguientes."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Profile (empty: all)",
+            "fr": "Profil (vide : tous)",
+            "de": "Profil (leer: alle)",
+            "es": "Perfil (vacío: todos)"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "sentence",
+          "type": "string",
+          "label": {
+            "en": "Sentence",
+            "fr": "Phrase",
+            "de": "Satz",
+            "es": "Frase"
+          }
+        },
+        {
+          "key": "queries_last_day",
+          "type": "number",
+          "label": {
+            "en": "Queries (24 h)",
+            "fr": "Requêtes (24 h)",
+            "de": "Anfragen (24 h)",
+            "es": "Consultas (24 h)"
+          }
+        },
+        {
+          "key": "blocked_last_day",
+          "type": "number",
+          "label": {
+            "en": "Blocked queries (24 h)",
+            "fr": "Requêtes bloquées (24 h)",
+            "de": "Blockierte Anfragen (24 h)",
+            "es": "Consultas bloqueadas (24 h)"
+          }
+        },
+        {
+          "key": "blocked_percent",
+          "type": "number",
+          "label": {
+            "en": "Share blocked (%)",
+            "fr": "Part bloquée (%)",
+            "de": "Anteil blockiert (%)",
+            "es": "Proporción bloqueada (%)"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "controld",
+      "label": {
+        "en": "Control D",
+        "fr": "Control D",
+        "de": "Control D",
+        "es": "Control D"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Filtering of each profile, queries of the last 24 h, pause and resume buttons.",
+        "fr": "Filtrage de chaque profil, requêtes des dernières 24 h, boutons pause et reprise.",
+        "de": "Filterung jedes Profils, Anfragen der letzten 24 h, Tasten Pause und Fortsetzen.",
+        "es": "Filtrado de cada perfil, consultas de las últimas 24 h, botones de pausa y reanudar."
+      },
+      "icon": "shield",
+      "action_timeout_seconds": 20,
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Profile (empty: all)",
+            "fr": "Profil (vide : tous)",
+            "de": "Profil (leer: alle)",
+            "es": "Perfil (vacío: todos)"
+          },
+          "required": false
+        },
+        {
+          "key": "hide_statistics",
+          "type": "boolean",
+          "label": {
+            "en": "Hide the statistics",
+            "fr": "Masquer les statistiques",
+            "de": "Statistiken ausblenden",
+            "es": "Ocultar las estadísticas"
+          },
+          "required": false
+        },
+        {
+          "key": "hide_buttons",
+          "type": "boolean",
+          "label": {
+            "en": "Hide the buttons",
+            "fr": "Masquer les boutons",
+            "de": "Tasten ausblenden",
+            "es": "Ocultar los botones"
+          },
+          "required": false
+        }
+      ]
     }
   ]
 }

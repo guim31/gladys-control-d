@@ -1,0 +1,78 @@
+{
+  "body": {
+    "devices": [
+      {
+        "PK": "8c5stzd5zt",
+        "ts": 1764316800,
+        "name": "Router",
+        "user": "u1a2b3c4",
+        "stats": 2,
+        "device_id": "8c5stzd5zt",
+        "status": 1,
+        "learn_ip": 1,
+        "resolvers": {
+          "uid": "8c5stzd5zt",
+          "doh": "https://dns.controld.com/8c5stzd5zt",
+          "dot": "8c5stzd5zt.dns.controld.com",
+          "v6": ["2606:1a40::1", "2606:1a40:1::1"],
+          "v4": ["76.76.2.22", "76.76.10.22"]
+        },
+        "profile": { "PK": "52wtfl4k", "updated": 1764316800, "name": "Home" },
+        "last_activity": 1764315000
+      },
+      {
+        "PK": "1tjpi5nqk8e",
+        "ts": 1764316800,
+        "name": "Laptop",
+        "user": "u1a2b3c4",
+        "stats": 2,
+        "device_id": "1tjpi5nqk8e",
+        "status": 1,
+        "learn_ip": 0,
+        "resolvers": {
+          "uid": "1tjpi5nqk8e",
+          "doh": "https://dns.controld.com/1tjpi5nqk8e",
+          "dot": "1tjpi5nqk8e.dns.controld.com",
+          "v6": ["2606:1a40::2", "2606:1a40:1::2"]
+        },
+        "profile": { "PK": "52wtfl4k", "updated": 1764316800, "name": "Home" },
+        "profile2": { "PK": "44wtfuyd", "updated": 1764316900, "name": "Kids" }
+      },
+      {
+        "PK": "yco4g2sq76",
+        "ts": 1764316800,
+        "name": "Tablet",
+        "user": "u1a2b3c4",
+        "stats": 1,
+        "device_id": "yco4g2sq76",
+        "status": 1,
+        "learn_ip": 0,
+        "resolvers": {
+          "uid": "yco4g2sq76",
+          "doh": "https://dns.controld.com/yco4g2sq76",
+          "dot": "yco4g2sq76.dns.controld.com",
+          "v6": ["2606:1a40::3", "2606:1a40:1::3"]
+        },
+        "profile": { "PK": "44wtfuyd", "updated": 1764316900, "name": "Kids" }
+      },
+      {
+        "PK": "29kmkxg9pho",
+        "ts": 1764316800,
+        "name": "Old phone",
+        "user": "u1a2b3c4",
+        "stats": 0,
+        "device_id": "29kmkxg9pho",
+        "status": 3,
+        "learn_ip": 0,
+        "resolvers": {
+          "uid": "29kmkxg9pho",
+          "doh": "https://dns.controld.com/29kmkxg9pho",
+          "dot": "29kmkxg9pho.dns.controld.com",
+          "v6": ["2606:1a40::4", "2606:1a40:1::4"]
+        },
+        "profile": { "PK": "44wtfuyd", "updated": 1764316900, "name": "Kids" }
+      }
+    ]
+  },
+  "success": true
+}
