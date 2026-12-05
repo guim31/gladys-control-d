@@ -646,6 +646,10 @@ export class ControlDHub {
     if (!this.client) {
       throw new ActionFailure(ACTION_TEXT.noToken);
     }
+    if (this.records.size === 0 && this.account.error) {
+      // Nothing read yet: say why rather than "no profile".
+      throw new ActionFailure(this.connectionStatus().message);
+    }
     if (!deviceExternalId) {
       if (this.records.size === 0) {
         throw new ActionFailure(ACTION_TEXT.noProfile);

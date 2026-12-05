@@ -252,6 +252,9 @@ test('a refused token: connection status in four languages, no device', async (t
   const test = await w.fake.action('test_connection', {});
   assert.equal(test.success, false);
   assert.match(test.error.en, /API token refused/);
+  const pause = await w.fake.sceneAction('pause_filtering', {});
+  assert.equal(pause.success, false);
+  assert.match(pause.error.fr, /jeton d'API refusé/);
 });
 
 test('no token: asked for in the status, the widget and the actions', async (t) => {
