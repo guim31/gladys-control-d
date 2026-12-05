@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
 ### Added
 
 - One device per Control D profile: the filtering switch (on: the profile
@@ -29,3 +31,6 @@ the notes of the version's GitHub Release.
 - "Test the connection" action, connection status and device transport
   (cloud / unreachable), texts and documentation in English, French, German
   and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-control-d/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-control-d/releases/tag/v1.0.0
