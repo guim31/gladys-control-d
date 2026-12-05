@@ -30,6 +30,22 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration handles:
+
+- **Secrets**: the Control D API token is a `secret` field of the Gladys
+  configuration. The integration reads it from Gladys at startup, keeps it in
+  memory, sends it only to Control D (`https://api.controld.com`, and the
+  analytics host of the account under `analytics.controld.com`, in an
+  `Authorization: Bearer` header), and never writes it to `/data` nor to the
+  logs. Revoke it in the Control D dashboard (Preferences → API) if it leaks,
+  and prefer a Read token unless you want to pause the filtering from Gladys.
+- **Stored in `/data`**: `controld-state.json`, the end of the pauses the
+  integration asked for (a time per profile id). Nothing else.
+- **Network**: outgoing HTTPS requests to Control D only. The integration
+  opens no port. An analytics host returned by the API that is not under
+  `analytics.controld.com` is ignored, so the token never leaves Control D.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+the Control D service itself, and the other devices and services of your
+network.

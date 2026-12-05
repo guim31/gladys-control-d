@@ -1,8 +1,8 @@
 {
-  "name": "gladys-integration-template-js",
+  "name": "gladys-control-d",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Control D integration for Gladys Assistant: DNS filtering pause, devices and query statistics per profile.",
   "type": "module",
   "main": "index.js",
   "scripts": {

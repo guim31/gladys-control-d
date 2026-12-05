@@ -1,0 +1,16 @@
+{
+  "body": {
+    "id": "u1a2b3c4",
+    "PK": "u1a2b3c4",
+    "date": "2025-03-14",
+    "status": 1,
+    "email": "user@example.com",
+    "resolver_uid": "abcd1234ef",
+    "proxy_access": 1,
+    "stats_endpoint": "europe",
+    "last_active": 1764316000,
+    "twofa": 0,
+    "debug": []
+  },
+  "success": true
+}
